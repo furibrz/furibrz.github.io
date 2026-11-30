@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<title>Mata timer</title>
+<link rel="icon" href="data:,">
+<style>
+  :root{
+    --bg:#000; --card:#1C1C1E; --card2:#2C2C2E; --card3:#3A3A3C; --sep:rgba(84,84,88,.55);
+    --text:#fff; --sec:rgba(235,235,245,.6); --ter:rgba(235,235,245,.3); --accent:#FF375F;
+    --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",system-ui,sans-serif;
+    --round:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+    --safeT:env(safe-area-inset-top); --safeB:env(safe-area-inset-bottom);
+    --tabH:calc(50px + var(--safeB));
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
+  body{min-height:100dvh;overscroll-behavior-y:none}
+  button{font-family:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+  a{color:inherit}
+  svg.i{width:22px;height:22px;display:block}
+
+  /* ---------- tabs ---------- */
+  .tab{display:none;padding:calc(var(--safeT) + 8px) 16px calc(var(--tabH) + 104px);max-width:560px;margin:0 auto}
+  .tab.on{display:block}
+  .nav{display:flex;justify-content:flex-end;align-items:center;height:44px}
+  .nav .link{font-size:17px;color:var(--text);padding:8px 2px}
+  .nav .link.dim{color:var(--sec)}
+  .lt{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:0 0 4px}
+  .sub{font-size:15px;color:var(--sec);margin:0 0 18px}
+  .sh{font-size:13px;text-transform:uppercase;letter-spacing:.02em;color:var(--sec);margin:26px 16px 7px}
+  .foot{font-size:13px;color:var(--sec);margin:8px 16px 0;line-height:1.35}
+
+  .tabbar{position:fixed;left:0;right:0;bottom:0;height:var(--tabH);padding-bottom:var(--safeB);display:flex;justify-content:space-around;
+    background:rgba(18,18,20,.78);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid rgba(255,255,255,.12);z-index:20}
+  .tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#8E8E93;font-size:10px;font-weight:500;letter-spacing:.01em;padding-top:4px}
+  .tabbar button svg{width:26px;height:26px}
+  .tabbar button.on{color:#fff}
+
+  /* segmented chips */
+  .seg{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 2px}
+  .seg::-webkit-scrollbar{display:none}
+  .seg button{flex:none;height:34px;padding:0 15px;border-radius:17px;background:var(--card);font-size:15px;font-weight:500;color:#fff}
+  .seg button.on{background:#fff;color:#000}
+
+  /* grouped list */
+  .group{background:var(--card);border-radius:12px;overflow:hidden}
+  .row{display:flex;align-items:center;gap:12px;min-height:44px;padding:10px 16px;position:relative}
+  .row + .row::before{content:"";position:absolute;top:0;right:0;left:var(--inset,16px);height:.5px;background:var(--sep)}
+  .row .lbl{flex:1;font-size:17px}
+  .row .val{font-size:17px;color:var(--sec)}
+
+  .ex-row{--inset:104px;padding:8px 12px 8px 12px;cursor:pointer}
+  .ex-row .thumb{width:80px;height:52px;border-radius:8px;overflow:hidden;flex:none;background:#141416}
+  .ex-row .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .ex-row .tx{flex:1;min-width:0}
+  .ex-row .nm{font-size:17px;line-height:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ex-row .mt{font-size:13px;color:var(--sec);margin-top:1px}
+  .ex-row .chev{color:var(--ter)}
+  .ex-row .ctl{display:none;gap:2px;align-items:center}
+  .editing .ex-row .ctl{display:flex}
+  .editing .ex-row .chev{display:none}
+  .ctl button{width:34px;height:34px;border-radius:17px;display:flex;align-items:center;justify-content:center;color:#fff}
+  .ctl button[disabled]{opacity:.25}
+  .ctl .rm{color:#fff;background:var(--card3)}
+  .ctl svg{width:18px;height:18px}
+
+  .empty{padding:28px 20px;text-align:center;color:var(--sec);font-size:15px;line-height:1.4}
+  .addrow{color:#fff;font-size:17px;--inset:16px}
+  .addrow svg{width:22px;height:22px}
+
+  .startbar{position:fixed;left:0;right:0;bottom:var(--tabH);padding:12px 16px 14px;z-index:15;
+    background:linear-gradient(to top, rgba(0,0,0,.96) 55%, rgba(0,0,0,0));}
+  .startbar .inner{max-width:528px;margin:0 auto;display:flex;align-items:center;gap:14px}
+  .startbar .sum{flex:1;font-size:13px;color:var(--sec);line-height:1.3}
+  .startbar .sum b{display:block;color:#fff;font-size:17px;font-weight:600;font-family:var(--round);font-variant-numeric:tabular-nums}
+  .btn-primary{height:50px;border-radius:25px;background:#fff;color:#000;font-size:17px;font-weight:600;padding:0 26px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+  .btn-primary svg{width:18px;height:18px}
+  .btn-primary[disabled]{background:var(--card2);color:var(--ter)}
+  .btn-secondary{height:50px;border-radius:25px;background:var(--card);color:#fff;font-size:17px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+
+  /* library grid */
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px;margin-top:16px}
+  .tile{position:relative;cursor:pointer}
+  .tile .img{position:relative;border-radius:14px;overflow:hidden;background:#141416;aspect-ratio:1.25}
+  .tile .img img{width:100%;height:100%;object-fit:cover;display:block}
+  .tile .add{position:absolute;right:8px;top:8px;width:30px;height:30px;border-radius:15px;background:rgba(40,40,44,.72);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;color:#fff}
+  .tile .add svg{width:16px;height:16px}
+  .tile.added .add{background:#fff;color:#000}
+  .tile .nm{font-size:15px;font-weight:600;margin-top:8px;line-height:1.25}
+  .tile .mt{font-size:13px;color:var(--sec);margin-top:2px}
+  .ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:var(--ter);font-size:12px;text-align:center;padding:8px;min-height:40px}
+
+  /* settings */
+  .stepper{display:flex;align-items:center;gap:12px}
+  .stepper .v{font-family:var(--round);font-size:17px;font-variant-numeric:tabular-nums;min-width:52px;text-align:right;color:var(--sec)}
+  .stepper .pair{display:flex;background:var(--card3);border-radius:8px;overflow:hidden}
+  .stepper .pair button{width:46px;height:32px;display:flex;align-items:center;justify-content:center}
+  .stepper .pair button + button{border-left:.5px solid rgba(255,255,255,.15)}
+  .stepper svg{width:16px;height:16px}
+  .switch{width:51px;height:31px;border-radius:16px;background:#39393D;position:relative;transition:background .25s}
+  .switch::after{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:14px;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3);transition:transform .25s}
+  .switch.on{background:#fff}
+  .switch.on::after{transform:translateX(20px);background:#000}
+
+  /* sheets (detail, workout, done) */
+  .sheet{position:fixed;inset:0;background:var(--bg);z-index:40;display:none;flex-direction:column;overflow-y:auto}
+  .sheet.on{display:flex;animation:up .32s cubic-bezier(.2,.8,.2,1)}
+  @keyframes up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+  .sheet .bar{display:flex;align-items:center;justify-content:space-between;padding:calc(var(--safeT) + 8px) 16px 8px;min-height:52px}
+  .round-btn{width:32px;height:32px;border-radius:16px;background:var(--card2);display:flex;align-items:center;justify-content:center;color:#fff}
+  .round-btn svg{width:16px;height:16px}
+
+  .d-wrap{max-width:560px;margin:0 auto;width:100%;padding:0 16px calc(28px + var(--safeB))}
+  .stage{position:relative;width:100%;aspect-ratio:1.25;border-radius:18px;overflow:hidden;background:#141416}
+  .stage canvas{display:block;width:100%;height:100%}
+  .stage .ov{position:absolute;inset:0;pointer-events:none}
+  .d-title{font-size:28px;font-weight:700;line-height:34px;margin:20px 0 4px;letter-spacing:.01em}
+  .d-meta{font-size:15px;color:var(--sec)}
+  .d-cue{font-size:17px;line-height:1.45;margin:18px 0 0}
+  .d-tip{font-size:15px;line-height:1.4;color:var(--sec);margin:10px 0 0}
+  .d-btns{display:flex;flex-direction:column;gap:10px;margin-top:26px}
+
+  /* workout */
+  #workout{overflow:hidden}
+  .w-wrap{flex:1;display:flex;flex-direction:column;max-width:560px;width:100%;margin:0 auto;padding:0 18px calc(18px + var(--safeB));min-height:0}
+  .w-top{display:flex;align-items:center;justify-content:space-between;padding:calc(var(--safeT) + 8px) 18px 0;max-width:560px;margin:0 auto;width:100%}
+  .w-top .info{font-size:15px;color:var(--sec);font-weight:500;font-variant-numeric:tabular-nums}
+  .w-close{height:32px;border-radius:16px;background:var(--card2);padding:0 12px;display:flex;align-items:center;gap:6px;font-size:15px;font-weight:500}
+  .w-close svg{width:14px;height:14px}
+  .w-close.confirm{background:#fff;color:#000}
+  .segs{display:flex;gap:3px;margin:14px 0 0}
+  .segs i{flex:1;height:3px;border-radius:2px;background:var(--card3);overflow:hidden;position:relative}
+  .segs i.done{background:#fff}
+  .segs i b{position:absolute;inset:0;width:0;background:#fff}
+  .w-main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;min-height:0}
+  .w-phase{font-size:13px;font-weight:600;letter-spacing:.12em;color:var(--sec);text-align:center;margin-top:10px}
+  .w-phase.act{color:var(--accent)}
+  .ring{position:relative;width:min(48vw,200px,24dvh);aspect-ratio:1}
+  .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+  .ring .n{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--round);font-weight:600;font-size:min(20vw,82px,10dvh);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .w-side{font-size:15px;color:var(--sec);min-height:20px;text-align:center}
+  .w-ex{text-align:center;width:100%}
+  .w-ex .lab{font-size:13px;color:var(--sec);min-height:16px}
+  .w-ex .nm{font-size:24px;font-weight:700;line-height:1.15;margin:2px 0 10px}
+  .w-ex .stage{width:min(100%,calc(32dvh * 1.25));margin:0 auto;aspect-ratio:1.25}
+  .w-ex .cue{font-size:15px;color:var(--sec);line-height:1.4;margin:12px auto 0;max-width:400px}
+  .w-ctl{display:flex;justify-content:center;align-items:center;gap:34px;margin-top:14px}
+  .w-ctl button{width:56px;height:56px;border-radius:28px;background:var(--card);display:flex;align-items:center;justify-content:center;color:#fff}
+  .w-ctl button.big{width:76px;height:76px;border-radius:38px;background:#fff;color:#000}
+  .w-ctl svg{width:24px;height:24px}
+  .w-ctl .big svg{width:28px;height:28px}
+
+  #done .d-wrap{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center}
+  .done-ring{width:120px;height:120px;margin:0 auto 22px}
+  #done h1{font-size:34px;font-weight:700;margin:0 0 6px}
+  #done p{font-size:17px;color:var(--sec);margin:0 0 30px;line-height:1.4}
+</style>
+</head>
+<body>
+
+<!-- ============ TAB: TRENING ============ -->
+<section class="tab on" id="tab-train">
+  <div class="nav"><button class="link" id="editBtn">Edytuj</button></div>
+  <h1 class="lt">Trening</h1>
+  <p class="sub" id="trainSub"></p>
+  <div class="seg" id="presets"></div>
+  <div class="sh">Kolejność</div>
+  <div class="group" id="sel"></div>
+  <div class="group" style="margin-top:12px"><button class="row addrow" id="openLib" style="width:100%">
+    <svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <span class="lbl" style="text-align:left">Dodaj ćwiczenia</span></button></div>
+  <p class="foot">Stuknij ćwiczenie, żeby zobaczyć ruch. Kolejność zmienisz w trybie Edytuj.</p>
+</section>
+
+<!-- ============ TAB: ĆWICZENIA ============ -->
+<section class="tab" id="tab-lib">
+  <div class="nav"></div>
+  <h1 class="lt">Ćwiczenia</h1>
+  <p class="sub" id="libSub"></p>
+  <div class="seg" id="cats"></div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<!-- ============ TAB: USTAWIENIA ============ -->
+<section class="tab" id="tab-set">
+  <div class="nav"></div>
+  <h1 class="lt">Ustawienia</h1>
+  <p class="sub">Czasy dotyczą każdego ćwiczenia w treningu.</p>
+  <div class="sh">Czas</div>
+  <div class="group" id="steppers"></div>
+  <p class="foot">Ćwiczenia na dwie strony trwają pełny czas na każdą stronę, z 5 sekundami na zmianę.</p>
+  <div class="sh">Sygnały</div>
+  <div class="group">
+    <div class="row"><span class="lbl">Dźwięk</span><button class="switch on" id="sound" aria-label="Dźwięk"></button></div>
+    <div class="row"><span class="lbl">Wibracje</span><span class="val">Android</span></div>
+  </div>
+  <p class="foot">Na iPhonie dźwięk nie zagra przy włączonym trybie cichym.</p>
+</section>
+
+<div class="startbar" id="startbar"><div class="inner">
+  <div class="sum" id="sum"></div>
+  <button class="btn-primary" id="startBtn"><svg viewBox="0 0 24 24"><path d="M7 4.8v14.4c0 .8.9 1.3 1.6.8l11-7.2c.6-.4.6-1.2 0-1.6l-11-7.2c-.7-.5-1.6 0-1.6.8z" fill="currentColor"/></svg>Rozpocznij</button>
+</div></div>
+
+<nav class="tabbar" id="tabbar">
+  <button class="on" data-tab="tab-train"><svg viewBox="0 0 28 28"><circle cx="14" cy="15.5" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14 10.5v5l3.2 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 3.5h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Trening</button>
+  <button data-tab="tab-lib"><svg viewBox="0 0 28 28"><rect x="4" y="4" width="8.5" height="8.5" rx="2.2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="15.5" y="4" width="8.5" height="8.5" rx="2.2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="15.5" width="8.5" height="8.5" rx="2.2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="15.5" y="15.5" width="8.5" height="8.5" rx="2.2" fill="none" stroke="currentColor" stroke-width="2"/></svg>Ćwiczenia</button>
+  <button data-tab="tab-set"><svg viewBox="0 0 28 28"><path d="M4 8h20M4 14h20M4 20h20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="8" r="2.6" fill="#121214" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="14" r="2.6" fill="#121214" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="20" r="2.6" fill="#121214" stroke="currentColor" stroke-width="2"/></svg>Ustawienia</button>
+</nav>
+
+<!-- ============ DETAIL ============ -->
+<section class="sheet" id="detail">
+  <div class="bar"><button class="round-btn" id="dBack" aria-label="Zamknij"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span></span></div>
+  <div class="d-wrap">
+    <div class="stage" id="dFig"></div>
+    <h2 class="d-title" id="dName"></h2>
+    <div class="d-meta" id="dMeta"></div>
+    <p class="d-cue" id="dCue"></p>
+    <p class="d-tip" id="dTip"></p>
+    <div class="d-btns">
+      <button class="btn-primary" id="dAdd">Dodaj do treningu</button>
+      <a class="btn-secondary" id="dYt" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M7 4.8v14.4c0 .8.9 1.3 1.6.8l11-7.2c.6-.4.6-1.2 0-1.6l-11-7.2c-.7-.5-1.6 0-1.6.8z" fill="currentColor"/></svg>Pokaz na YouTube</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ WORKOUT ============ -->
+<section class="sheet" id="workout">
+  <div class="w-top">
+    <button class="w-close" id="closeBtn"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><span>Zakończ</span></button>
+    <span class="info" id="roundInfo"></span>
+  </div>
+  <div class="w-wrap">
+    <div class="segs" id="segs"></div>
+    <div class="w-main">
+      <div>
+        <div class="w-phase" id="phase"></div>
+        <div class="ring" style="margin:10px auto 6px">
+          <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="#1C1C1E" stroke-width="8"/>
+            <circle id="ring" cx="50" cy="50" r="44" fill="none" stroke="#FF375F" stroke-width="8" stroke-linecap="round" stroke-dasharray="276.46" stroke-dashoffset="0"/></svg>
+          <div class="n" id="num"></div>
+        </div>
+        <div class="w-side" id="sideLbl"></div>
+      </div>
+      <div class="w-ex">
+        <div class="lab" id="nowLabel"></div>
+        <div class="nm" id="nowName"></div>
+        <div class="stage" id="nowFig"></div>
+        <p class="cue" id="nowCue"></p>
+      </div>
+    </div>
+    <div class="w-ctl">
+      <button id="prevBtn" aria-label="Poprzednie"><svg viewBox="0 0 24 24"><path d="M6 5.5h2.4v13H6zM19 6.3v11.4c0 .8-.9 1.2-1.5.7l-8-5.7c-.5-.4-.5-1.1 0-1.4l8-5.7c.6-.5 1.5-.1 1.5.7z" fill="currentColor"/></svg></button>
+      <button class="big" id="playBtn" aria-label="Pauza"><svg viewBox="0 0 24 24" id="playIcon"></svg></button>
+      <button id="nextBtn" aria-label="Następne"><svg viewBox="0 0 24 24"><path d="M15.6 5.5H18v13h-2.4zM5 6.3v11.4c0 .8.9 1.2 1.5.7l8-5.7c.5-.4.5-1.1 0-1.4l-8-5.7C5.9 5.1 5 5.5 5 6.3z" fill="currentColor"/></svg></button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ DONE ============ -->
+<section class="sheet" id="done">
+  <div class="d-wrap">
+    <svg class="done-ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="#FF375F" stroke-width="8"/><path d="M33 51l11 11 23-24" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <h1>Gotowe</h1>
+    <p id="doneInfo"></p>
+    <div class="d-btns">
+      <button class="btn-primary" id="againBtn">Jeszcze raz</button>
+      <button class="btn-secondary" id="homeBtn">Wróć</button>
+    </div>
+  </div>
+</section>
+
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+<script type="module">
+import { createStage, poseBox } from "./engine.js";
+import { P3 } from "./poses3d.js";
+{
+  const EX = [
+    { id:"hollow", cat:"core", type:"work", name:"Hollow hold", yt:"hollow body hold", cue:"Leżysz na plecach, lędźwie dociśnięte do maty. Unieś łopatki i proste nogi, trzymaj.", tip:"Łatwiej: zgięte kolana albo ręce wzdłuż ciała." },
+    { id:"deadbug", cat:"core", type:"work", name:"Dead bug", yt:"dead bug exercise", cue:"Ręce w górę, kolana nad biodrami. Powoli prostuj przeciwną rękę i nogę, wracaj, zmiana.", tip:"Lędźwie cały czas przy macie. Trudniej: 3 s w dół." },
+    { id:"plank", cat:"core", type:"work", name:"Deska", yt:"forearm plank proper form", cue:"Łokcie pod barkami, ciało w jednej linii od barków do pięt. Brzuch i pośladki napięte.", tip:"Biodra nie opadają i nie idą w górę." },
+    { id:"reverseCrunch", cat:"core", type:"work", name:"Odwrotne brzuszki", yt:"reverse crunch proper form", cue:"Kolana nad biodrami. Podwiń miednicę, aż oderwie się od maty, i powoli opuść.", tip:"Ruch z brzucha, bez bujania nogami." },
+    { id:"bridge", cat:"core", type:"work", name:"Mostek biodrowy", yt:"glute bridge proper form", cue:"Stopy pod kolanami. Unieś biodra do linii barki-kolana, ściśnij pośladki, powoli w dół.", tip:"Nie wyginaj lędźwi, pracują pośladki. Trudniej: na jednej nodze." },
+    { id:"birdDog", cat:"core", type:"work", name:"Bird dog", yt:"bird dog exercise proper form", cue:"Na czworakach, dłonie pod barkami, kolana pod biodrami. Wyciągnij przeciwną rękę i nogę, wróć, zmiana.", tip:"Plecy płaskie, miednica się nie przechyla." },
+    { id:"sidePlank", cat:"core", type:"work", sides:true, obl:true, name:"Deska bokiem", yt:"side plank proper form", cue:"Łokieć pod barkiem, stopy jedna na drugiej, biodra wysoko, ciało w linii.", tip:"Łatwiej: dolne kolano na macie." },
+    { id:"hipDips", cat:"core", type:"work", sides:true, obl:true, name:"Deska bokiem z opuszczaniem bioder", yt:"side plank hip dips", cue:"Z deski bokiem powoli opuść biodra prawie do maty i unieś je z powrotem wysoko.", tip:"Ruch z boku tułowia, bark stabilnie nad łokciem." },
+    { id:"sidePlankLeg", cat:"core", type:"work", sides:true, obl:true, name:"Deska bokiem z unoszeniem nogi", yt:"side plank leg raise", cue:"W desce bokiem unieś górną nogę prosto w górę i powoli opuść.", tip:"Biodra nie opadają, palce stopy do przodu." },
+    { id:"bicycle", cat:"core", type:"work", obl:true, name:"Rowerek", yt:"bicycle crunch proper form", cue:"Łopatki nad matą, dłonie przy głowie. Łokieć do przeciwnego kolana, druga noga prosto, zmiana.", tip:"Skręcaj tułów, nie ciągnij głowy rękami." },
+    { id:"shoulderTaps", cat:"core", type:"work", obl:true, name:"Deska z dotykaniem barku", yt:"plank shoulder taps", cue:"Wysoka deska, dłonie pod barkami. Dotknij dłonią przeciwnego barku, odstaw, zmiana.", tip:"Biodra się nie bujają. Łatwiej: stopy szerzej." },
+    { id:"yHold", cat:"postawa", type:"work", name:"Y hold", yt:"prone Y raise", cue:"Na brzuchu, ręce w literę Y, kciuki w górę. Unieś ręce i klatkę, łopatki w dół i do siebie.", tip:"Szyja długa, wzrok w matę." },
+    { id:"wHold", cat:"postawa", type:"work", name:"W hold", yt:"prone W raise", cue:"Na brzuchu, łokcie ugięte jak w literze W. Unieś ręce i ściągnij łopatki w dół i do siebie.", tip:"Łokcie prowadź w stronę bioder." },
+    { id:"swimmers", cat:"postawa", type:"work", name:"Pływanie na brzuchu", yt:"prone swimmers exercise", cue:"Na brzuchu, klatka lekko w górze. Przenoś ręce bokiem z góry do bioder i z powrotem.", tip:"Ręce cały czas nad matą, barki z dala od uszu." },
+    { id:"superman", cat:"postawa", type:"work", name:"Superman", yt:"superman exercise proper form", cue:"Na brzuchu unieś jednocześnie ręce, klatkę i nogi, potem powoli opuść.", tip:"Wzrok w matę, pośladki napięte." },
+    { id:"catCow", cat:"postawa", type:"work", name:"Koci grzbiet", yt:"cat cow stretch", cue:"Na czworakach. Wdech: brzuch w dół, głowa w górę. Wydech: plecy w łuk, broda do klatki.", tip:"Ruch płynny, z całego kręgosłupa." },
+    { id:"doorway", cat:"postawa", type:"hold", sides:true, name:"Klatka przy framudze", yt:"doorway chest stretch", cue:"Przedramię na framudze, łokieć na wysokości barku. Zrób krok do przodu, aż poczujesz klatkę.", tip:"Brzuch napięty, nie wyginaj lędźwi." },
+    { id:"chinTuck", cat:"postawa", type:"work", name:"Cofanie brody", yt:"chin tuck exercise", cue:"Wsuń brodę prosto do tyłu, jak przy podwójnym podbródku. 3 s, puść, powtarzaj.", tip:"Głowa się nie pochyla, tylko cofa." },
+    { id:"neckFlex", cat:"postawa", type:"hold", name:"Broda do klatki", yt:"neck flexion stretch", cue:"Dłonie na potylicy, broda w stronę klatki. Ciężar rąk robi robotę.", tip:"Plecy proste, barki luźno." },
+    { id:"neckSide", cat:"postawa", type:"hold", sides:true, name:"Kark w bok", yt:"upper trapezius stretch", cue:"Przechyl głowę do barku, dłoń tylko dociąża. Drugi bark w dół.", tip:"Bez ciągnięcia, wystarczy ciężar ręki." },
+    { id:"shrugs", cat:"postawa", type:"work", name:"Unoszenie barków", yt:"shoulder shrugs and rolls", cue:"Unieś barki do uszu, chwila, potem zroluj je w dół i do tyłu.", tip:"Szyja długa, ruch powolny." },
+    { id:"hipFlexor", cat:"bieg", type:"hold", sides:true, name:"Zginacze biodra w klęku", yt:"kneeling hip flexor stretch", cue:"Klęk, przednia stopa przed kolanem. Podwiń miednicę, napnij pośladek tylnej nogi i przesuń biodra do przodu.", tip:"Tułów prosto. Czujesz z przodu biodra tylnej nogi." },
+    { id:"quad", cat:"bieg", type:"hold", sides:true, name:"Czworogłowe na stojąco", yt:"standing quad stretch", cue:"Złap stopę za sobą, kolana obok siebie, biodro lekko do przodu.", tip:"Przytrzymaj się ściany. Nie wyginaj lędźwi." },
+    { id:"hamStanding", cat:"bieg", type:"hold", sides:true, name:"Dwugłowe na stopniu", yt:"standing hamstring stretch on step", cue:"Pięta na niskim stopniu, noga prosta, palce do siebie. Skłon z bioder z prostymi plecami.", tip:"Nie zaokrąglaj pleców, liczy się ruch w biodrze." },
+    { id:"hamstring", cat:"bieg", type:"hold", sides:true, name:"Dwugłowe na leżąco", yt:"lying hamstring stretch", cue:"Na plecach, prosta noga w górę, trzymaj za udem. Druga noga płasko.", tip:"Kolano może być lekko ugięte. Pomaga pasek albo ręcznik." },
+    { id:"calf", cat:"bieg", type:"hold", sides:true, name:"Łydka przy ścianie", yt:"calf stretch against wall", cue:"Dłonie na ścianie, tylna noga prosta, pięta na ziemi. Przenieś ciężar do przodu.", tip:"Lekko ugięte tylne kolano przenosi rozciąganie niżej, na Achillesa." },
+    { id:"downDog", cat:"bieg", type:"hold", name:"Pies z głową w dół", yt:"downward dog for runners", cue:"Dłonie i stopy na macie, biodra w górę i do tyłu. Pięty w stronę maty.", tip:"Kolana mogą być lekko ugięte, proste plecy są ważniejsze niż pięty." },
+    { id:"figureFour", cat:"bieg", type:"hold", sides:true, name:"Czwórka na leżąco", yt:"supine figure four stretch", cue:"Na plecach, kostka na kolanie drugiej nogi, kolano na zewnątrz.", tip:"Mocniej: przyciągnij dolną nogę do klatki." },
+    { id:"pigeon", cat:"bieg", type:"hold", sides:true, name:"Gołąb", yt:"pigeon pose for runners", cue:"Przednia goleń w poprzek maty, tylna noga prosto. Biodra równo, możesz się pochylić.", tip:"Jak kolano protestuje, wróć do czwórki na leżąco." },
+    { id:"seatedGlute", cat:"bieg", type:"hold", sides:true, name:"Pośladek na siedząco", yt:"seated glute stretch", cue:"Siad, jedna noga prosto. Druga stopa za jej kolanem, kolano przyciągnij do przeciwnego barku.", tip:"Plecy proste, możesz dodać skręt tułowia." },
+    { id:"kneeHug", cat:"bieg", type:"hold", sides:true, name:"Kolano do klatki", yt:"knee to chest stretch", cue:"Na plecach przyciągnij jedno kolano do klatki, druga noga prosto.", tip:"Lędźwie i głowa zostają na macie." },
+    { id:"childPose", cat:"bieg", type:"hold", name:"Pozycja dziecka", yt:"child's pose", cue:"Siad na piętach, tułów na udach, ręce daleko przed siebie.", tip:"Oddychaj spokojnie w dolne plecy." },
+  ];
+  const BY = Object.fromEntries(EX.map(e => [e.id, e]));
+  const CATS = [["all","Wszystkie"],["core","Core"],["obl","Boki brzucha"],["postawa","Postawa"],["bieg","Po bieganiu"]];
+  const PRESETS = [
+    { name:"Core", sel:["hollow","deadbug","plank","bicycle","sidePlank","birdDog"], rounds:2 },
+    { name:"Boki brzucha", sel:["sidePlank","hipDips","bicycle","sidePlankLeg","shoulderTaps"], rounds:2 },
+    { name:"Postawa", sel:["catCow","yHold","wHold","swimmers","chinTuck","doorway","neckSide"], rounds:1 },
+    { name:"Po bieganiu", sel:["hipFlexor","quad","hamStanding","calf","downDog","pigeon","seatedGlute","childPose"], rounds:1 },
+  ];
+
+  const SWITCH = 5;
+  const $ = (id) => document.getElementById(id);
+  const ICON = {
+    up:'<svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    down:'<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    minus:'<svg viewBox="0 0 24 24"><path d="M6 12h12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+    plus:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+    check:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    chev:'<svg viewBox="0 0 24 24" width="18" height="18"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    play:'<path d="M7 4.8v14.4c0 .8.9 1.3 1.6.8l11-7.2c.6-.4.6-1.2 0-1.6l-11-7.2c-.7-.5-1.6 0-1.6.8z" fill="currentColor"/>',
+    pause:'<rect x="6" y="4.5" width="4" height="15" rx="1.2" fill="currentColor"/><rect x="14" y="4.5" width="4" height="15" rx="1.2" fill="currentColor"/>',
+  };
+  const fmt = (s) => { const m = Math.floor(s / 60), r = Math.round(s % 60); return m ? (r ? `${m} min ${r} s` : `${m} min`) : `${r} s`; };
+  const plural = (n, a, b, c) => n === 1 ? a : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? b : c;
+
+  // ---------- state ----------
+  const LIM = { work:[15,120], hold:[15,120], rest:[0,60], rounds:[1,6] };
+  let cfg = { work:40, hold:40, rest:15, rounds:2, sound:true };
+  let sel = PRESETS[0].sel.slice();
+  try { const s = JSON.parse(localStorage.getItem("mata4") || "null"); if (s){ cfg = { ...cfg, ...s.cfg }; if (Array.isArray(s.sel)) sel = s.sel.filter(id => BY[id]); } } catch(e) {}
+  const save = () => { try { localStorage.setItem("mata4", JSON.stringify({ cfg, sel })); } catch(e) {} };
+  const dur = (e) => e.type === "work" ? cfg.work : cfg.hold;
+  const typeLbl = (e) => (e.type === "work" ? "Praca" : "Rozciąganie") + (e.sides ? " · obie strony" : "");
+
+  // ---------- 3D ----------
+  let st = null, ready = false;
+  const thumbs = {}, boxes = {};
+  const img = (id) => thumbs[id] ? `<img src="${thumbs[id]}" alt="">` : `<div class="ph">${ready === null ? "" : ""}</div>`;
+  function fitBox(id) {
+    if (boxes[id]) return boxes[id];
+    const P = P3[id];
+    P.build(st.rig, 0); const box = poseBox(st.rig, P.cam?.focus);
+    if (P.anim !== false) { P.build(st.rig, 1); box.union(poseBox(st.rig, P.cam?.focus)); }
+    return (boxes[id] = box);
+  }
+  function renderPose(id, t, w, h) {
+    const P = P3[id];
+    st.highlight(P.hl || []);
+    const box = fitBox(id);
+    st.setProps(P.props || {}, box);
+    P.build(st.rig, t);
+    st.opts.az = P.cam?.az; st.opts.el = P.cam?.el;
+    st.frame(box, w / h, 1.18);
+    st.renderer.render(st.scene, st.camera);
+  }
+  async function init3d() {
+    try {
+      st = await createStage({ model: "./model/xbot.glb", bg: "#141416", ground: 0x2a2a2e, hemi: 1.05, shadow: 0.5, matColor: 0x232326, propColor: 0x2c2c30, skin: "#D6D3CD", hot: "#FF375F" });
+      const TW = 500, TH = 400;
+      st.renderer.setPixelRatio(1); st.renderer.setSize(TW, TH, false);
+      for (const e of EX) {
+        renderPose(e.id, 0, TW, TH);
+        thumbs[e.id] = st.renderer.domElement.toDataURL("image/jpeg", 0.86);
+        if (EX.indexOf(e) % 4 === 3) await new Promise((r) => setTimeout(r, 0));
+      }
+      ready = true;
+      live.canvas = st.renderer.domElement;
+      renderAll();
+      if (live.el) mountLive(live.el, live.id, live.opts);
+    } catch (err) {
+      console.error(err);
+      document.querySelectorAll(".ph").forEach((el) => el.textContent = "Nie udało się wczytać modelu 3D: " + (err && err.message || err));
+    }
+  }
+  const live = { el: null, id: null, opts: {}, canvas: null, t0: performance.now(), size: [0, 0] };
+  function mountLive(el, id, opts = {}) {
+    live.el = el; live.id = id; live.opts = opts; live.t0 = performance.now(); live.drawn = null;
+    if (!ready) { el.innerHTML = `<div class="ph">Ładuję model 3D…</div>`; return; }
+    el.innerHTML = "";
+    el.appendChild(live.canvas);
+    const ov = document.createElementNS("http://www.w3.org/2000/svg", "svg"); ov.setAttribute("class", "ov"); el.appendChild(ov);
+    live.ov = ov; live.size = [0, 0];
+    live.canvas.style.transform = opts.mirror ? "scaleX(-1)" : "";
+  }
+  const CYCLE = 3600, TIMING = [0.18, 0.32, 0.18, 0.32];
+  function phaseT(ms) {
+    let x = (ms % CYCLE) / CYCLE, t; const [a, b, c, d] = TIMING;
+    if (x < a) t = 0; else if ((x -= a) < b) t = x / b; else if ((x -= b) < c) t = 1; else t = 1 - (x - c) / d;
+    return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  }
+  let lastFrame = 0;
+  function loop(now) {
+    requestAnimationFrame(loop);
+    if (!ready || !live.el || !live.el.isConnected || live.el.offsetParent === null) return;
+    const P = P3[live.id], still = P.anim === false;
+    if (now - lastFrame < 33) return;
+    const key = live.id + (live.opts.mirror ? "m" : "") + live.el.clientWidth;
+    if (still && live.drawn === key) return;
+    lastFrame = now;
+    const w = live.el.clientWidth, h = live.el.clientHeight;
+    if (w !== live.size[0] || h !== live.size[1]) { st.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); st.renderer.setSize(w, h, false); live.size = [w, h]; }
+    const t = still ? 0 : (live.opts.paused ? (live.pausedT ?? 0) : phaseT(now - live.t0));
+    if (!live.opts.paused) live.pausedT = t;
+    renderPose(live.id, t, w, h);
+    drawLabels(P, w, h);
+    live.drawn = key;
+  }
+  requestAnimationFrame(loop);
+  function drawLabels(P, w, h) {
+    const ov = live.ov; if (!ov) return;
+    ov.setAttribute("viewBox", `0 0 ${w} ${h}`); ov.setAttribute("width", w); ov.setAttribute("height", h);
+    let s = "";
+    const fs = Math.max(12, Math.min(14, w / 28)), lh = fs * 1.22;
+    for (const lb of P.labels || []) {
+      if (!st.rig.b[lb.a]) continue;
+      const p = st.rig.wpos(lb.a).project(st.camera);
+      let ax = (p.x + 1) / 2 * w, ay = (1 - p.y) / 2 * h;
+      let tx = lb.at[0] * w, ty = lb.at[1] * h;
+      if (live.opts.mirror) { ax = w - ax; tx = w - tx; }
+      const lines = lb.t.split("\n"), bh = lines.length * lh;
+      const tw = Math.max(...lines.map((l) => l.length)) * fs * 0.54;
+      tx = Math.max(tw / 2 + 10, Math.min(w - tw / 2 - 10, tx));
+      ty = Math.max(bh / 2 + 8, Math.min(h - bh / 2 - 8, ty));
+      const sy = ay > ty ? ty + bh / 2 + 3 : ty - bh / 2 - 3;
+      s += `<line x1="${tx}" y1="${sy}" x2="${ax}" y2="${ay}" stroke="rgba(255,255,255,.55)" stroke-width="1"/><circle cx="${ax}" cy="${ay}" r="3.2" fill="#fff"/>`;
+      s += `<text x="${tx}" y="${ty - bh / 2 + fs * 0.88}" text-anchor="middle" font-size="${fs}" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, system-ui, sans-serif" fill="#fff" paint-order="stroke" stroke="#141416" stroke-width="4" stroke-linejoin="round">${lines.map((l, i) => `<tspan x="${tx}" dy="${i ? lh : 0}">${l}</tspan>`).join("")}</text>`;
+    }
+    ov.innerHTML = s;
+  }
+
+  // ---------- tabs ----------
+  let tab = "tab-train";
+  function showTab(id){
+    tab = id;
+    document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.id === id));
+    document.querySelectorAll("#tabbar button").forEach(b => b.classList.toggle("on", b.dataset.tab === id));
+    $("startbar").style.display = id === "tab-train" ? "" : "none";
+    if (id === "tab-lib") renderLib();
+    window.scrollTo(0, 0);
+  }
+  $("tabbar").addEventListener("click", (ev) => { const b = ev.target.closest("[data-tab]"); if (b) showTab(b.dataset.tab); });
+
+  // ---------- trening ----------
+  let editing = false;
+  function renderPresets(){
+    $("presets").innerHTML = PRESETS.map((p, i) => {
+      const on = p.sel.length === sel.length && p.sel.every((id, j) => sel[j] === id);
+      return `<button class="${on ? "on" : ""}" data-p="${i}">${p.name}</button>`;
+    }).join("");
+  }
+  function renderSel(){
+    $("sel").classList.toggle("editing", editing);
+    $("sel").innerHTML = sel.length ? sel.map((id, i) => {
+      const e = BY[id];
+      return `<div class="row ex-row" data-open="${id}"><div class="thumb">${img(id)}</div>
+        <div class="tx"><div class="nm">${e.name}</div><div class="mt">${e.type === "work" ? "Praca" : "Rozciąganie"} ${dur(e)} s${e.sides ? " × 2 strony" : ""}</div></div>
+        <span class="chev">${ICON.chev}</span>
+        <div class="ctl"><button data-a="up" data-i="${i}" ${i === 0 ? "disabled" : ""} aria-label="W górę">${ICON.up}</button><button data-a="down" data-i="${i}" ${i === sel.length - 1 ? "disabled" : ""} aria-label="W dół">${ICON.down}</button><button class="rm" data-a="rm" data-i="${i}" aria-label="Usuń">${ICON.minus}</button></div></div>`;
+    }).join("") : `<div class="empty">Brak ćwiczeń. Wybierz gotowy zestaw wyżej albo dodaj ćwiczenia z listy.</div>`;
+    $("editBtn").textContent = editing ? "Gotowe" : "Edytuj";
+    $("editBtn").classList.toggle("dim", !sel.length);
+  }
+  function renderSum(){
+    const t = totalSec();
+    $("trainSub").textContent = sel.length ? `${sel.length} ${plural(sel.length, "ćwiczenie", "ćwiczenia", "ćwiczeń")} · ${cfg.rounds} ${plural(cfg.rounds, "runda", "rundy", "rund")}` : "Ułóż swój zestaw";
+    $("sum").innerHTML = sel.length ? `<b>${fmt(t)}</b>${cfg.rounds} ${plural(cfg.rounds, "runda", "rundy", "rund")} · przerwa ${cfg.rest} s` : `<b>—</b>dodaj ćwiczenia`;
+    $("startBtn").disabled = !sel.length;
+  }
+  function renderAll(){ renderPresets(); renderSel(); renderSum(); renderSettings(); if (tab === "tab-lib") renderLib(); }
+  $("presets").addEventListener("click", (ev) => { const b = ev.target.closest("[data-p]"); if (!b) return; const p = PRESETS[+b.dataset.p]; sel = p.sel.slice(); cfg.rounds = p.rounds; save(); renderAll(); });
+  $("sel").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-a]");
+    if (b){ const i = +b.dataset.i, a = b.dataset.a;
+      if (a === "rm") sel.splice(i, 1);
+      if (a === "up" && i > 0) [sel[i-1], sel[i]] = [sel[i], sel[i-1]];
+      if (a === "down" && i < sel.length - 1) [sel[i+1], sel[i]] = [sel[i], sel[i+1]];
+      if (!sel.length) editing = false;
+      save(); renderAll(); return; }
+    if (editing) return;
+    const r = ev.target.closest("[data-open]"); if (r) openDetail(r.dataset.open);
+  });
+  $("editBtn").addEventListener("click", () => { if (!sel.length) return; editing = !editing; renderSel(); });
+  $("openLib").addEventListener("click", () => showTab("tab-lib"));
+
+  // ---------- ćwiczenia ----------
+  let cat = "all";
+  function renderLib(){
+    $("cats").innerHTML = CATS.map(([k, n]) => `<button class="${k === cat ? "on" : ""}" data-c="${k}">${n}</button>`).join("");
+    const list = EX.filter(e => cat === "all" || e.cat === cat || (cat === "obl" && e.obl));
+    $("libSub").textContent = `${list.length} ${plural(list.length, "ćwiczenie", "ćwiczenia", "ćwiczeń")} · w treningu ${sel.length}`;
+    $("grid").innerHTML = list.map(e => {
+      const added = sel.includes(e.id);
+      return `<div class="tile${added ? " added" : ""}" data-id="${e.id}"><div class="img">${img(e.id)}
+        <button class="add" data-add="${e.id}" aria-label="${added ? "Usuń z treningu" : "Dodaj do treningu"}">${added ? ICON.check : ICON.plus}</button></div>
+        <div class="nm">${e.name}</div><div class="mt">${typeLbl(e)}</div></div>`;
+    }).join("");
+  }
+  function toggleSel(id){ const i = sel.indexOf(id); if (i >= 0) sel.splice(i, 1); else sel.push(id); save(); }
+  $("cats").addEventListener("click", (ev) => { const b = ev.target.closest("[data-c]"); if (!b) return; cat = b.dataset.c; renderLib(); });
+  $("grid").addEventListener("click", (ev) => {
+    const add = ev.target.closest("[data-add]");
+    if (add){ toggleSel(add.dataset.add); renderAll(); return; }
+    const c = ev.target.closest("[data-id]"); if (c) openDetail(c.dataset.id);
+  });
+
+  // ---------- detail ----------
+  let detailId = null;
+  function openSheet(id){ document.querySelectorAll(".sheet").forEach(s => s.classList.toggle("on", s.id === id)); document.body.style.overflow = id ? "hidden" : ""; }
+  function openDetail(id){
+    detailId = id; const e = BY[id];
+    $("dName").textContent = e.name; $("dMeta").textContent = typeLbl(e);
+    $("dCue").textContent = e.cue; $("dTip").textContent = e.tip;
+    $("dYt").href = "https://www.youtube.com/results?search_query=" + encodeURIComponent(e.yt);
+    renderDetailBtn(); openSheet("detail"); $("detail").scrollTop = 0;
+    mountLive($("dFig"), id, {});
+  }
+  function renderDetailBtn(){ const on = sel.includes(detailId); $("dAdd").textContent = on ? "Usuń z treningu" : "Dodaj do treningu"; $("dAdd").className = on ? "btn-secondary" : "btn-primary"; }
+  $("dAdd").addEventListener("click", () => { toggleSel(detailId); renderDetailBtn(); renderAll(); });
+  $("dBack").addEventListener("click", () => { openSheet(null); live.el = null; });
+
+  // ---------- ustawienia ----------
+  const STEP = [["work", "Praca (core)", 5, "s"], ["hold", "Rozciąganie", 5, "s"], ["rest", "Przerwa", 5, "s"], ["rounds", "Rundy", 1, ""]];
+  function renderSettings(){
+    $("steppers").innerHTML = STEP.map(([k, n, d, u]) => `<div class="row"><span class="lbl">${n}</span><div class="stepper"><span class="v">${cfg[k]}${u ? " " + u : ""}</span>
+      <div class="pair"><button data-k="${k}" data-d="${-d}" aria-label="Mniej" ${cfg[k] <= LIM[k][0] ? "disabled style=opacity:.3" : ""}>${ICON.minus}</button><button data-k="${k}" data-d="${d}" aria-label="Więcej" ${cfg[k] >= LIM[k][1] ? "disabled style=opacity:.3" : ""}>${ICON.plus}</button></div></div></div>`).join("");
+    $("sound").classList.toggle("on", cfg.sound);
+  }
+  $("steppers").addEventListener("click", (ev) => { const b = ev.target.closest("[data-k]"); if (!b) return; const k = b.dataset.k; cfg[k] = Math.min(LIM[k][1], Math.max(LIM[k][0], cfg[k] + +b.dataset.d)); save(); renderAll(); });
+  $("sound").addEventListener("click", () => { cfg.sound = !cfg.sound; save(); renderSettings(); });
+
+  // ---------- audio / vibration / wake lock ----------
+  let actx = null;
+  function initAudio(){ try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); } catch(e) { actx = null; } }
+  function beep(freq = 880, d = 0.12, vol = 0.22){
+    if (!cfg.sound || !actx) return;
+    try { const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
+      o.type = "sine"; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g).connect(actx.destination); o.start(t); o.stop(t + d + 0.02); } catch(e) {}
+  }
+  const buzz = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch(e) {} };
+  let wake = null;
+  async function keepAwake(){ try { if ("wakeLock" in navigator && !wake){ wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => wake = null); } } catch(e) { wake = null; } }
+  function releaseAwake(){ try { wake && wake.release(); } catch(e) {} wake = null; }
+
+  // ---------- sequence ----------
+  function buildSeq(){
+    const q = [{ type:"prep", dur:5, ex:sel[0], round:1, i:0 }];
+    for (let r = 1; r <= cfg.rounds; r++){
+      sel.forEach((id, i) => {
+        const e = BY[id], d = dur(e), t = e.type;
+        if (e.sides){
+          q.push({ type:t, dur:d, ex:id, round:r, i, side:"Lewa strona" });
+          q.push({ type:"switch", dur:SWITCH, ex:id, round:r, i, side:"Teraz prawa strona" });
+          q.push({ type:t, dur:d, ex:id, round:r, i, side:"Prawa strona" });
+        } else q.push({ type:t, dur:d, ex:id, round:r, i });
+        const last = r === cfg.rounds && i === sel.length - 1;
+        if (!last && cfg.rest > 0){ const ni = (i + 1) % sel.length; q.push({ type:"rest", dur:cfg.rest, ex:sel[ni], round: ni === 0 ? r + 1 : r, i:ni }); }
+      });
+    }
+    return q;
+  }
+  function totalSec(){ return sel.length ? buildSeq().slice(1).reduce((a, s) => a + s.dur, 0) : 0; }
+
+  // ---------- engine ----------
+  let seq = [], idx = 0, phaseEnd = 0, remainingAtPause = 0, paused = false, timer = null, lastShown = -1, shownEx = null;
+  const LABEL = { prep:"PRZYGOTUJ SIĘ", work:"PRACA", hold:"ROZCIĄGANIE", rest:"PRZERWA", switch:"ZMIANA STRONY" };
+  const RING = { work:"#FF375F", hold:"#FF375F", rest:"#636366", switch:"#FFFFFF", prep:"#FFFFFF" };
+  function setPlayIcon(){ $("playIcon").innerHTML = paused ? ICON.play : ICON.pause; $("playBtn").setAttribute("aria-label", paused ? "Wznów" : "Pauza"); }
+  function buildSegs(){
+    // one segment per exercise slot (exercise × round)
+    const slots = []; seq.forEach((s, k) => { if (s.type === "work" || s.type === "hold"){ const key = s.round + ":" + s.i; if (!slots.length || slots.at(-1).key !== key) slots.push({ key, from:k, to:k }); else slots.at(-1).to = k; } });
+    $("segs").innerHTML = slots.map(() => "<i><b></b></i>").join(""); buildSegs.slots = slots;
+  }
+  function paintSegs(frac){
+    const slots = buildSegs.slots || [], els = $("segs").children;
+    slots.forEach((sl, n) => {
+      const el = els[n]; if (!el) return;
+      const doneSlot = idx > sl.to || (idx === sl.to && frac >= 1);
+      el.className = doneSlot ? "done" : "";
+      const b = el.firstChild;
+      if (idx >= sl.from && idx <= sl.to && !doneSlot){ const span = seq.slice(sl.from, sl.to + 1).reduce((a, s) => a + s.dur, 0), done = seq.slice(sl.from, idx).reduce((a, s) => a + s.dur, 0) + seq[idx].dur * frac; b.style.width = (100 * done / span).toFixed(1) + "%"; }
+      else b.style.width = "0";
+    });
+  }
+  function enterPhase(i, startAt){
+    idx = i; lastShown = -1;
+    const p = seq[idx], e = BY[p.ex];
+    phaseEnd = (startAt ?? performance.now()) + p.dur * 1000;
+    const active = p.type === "work" || p.type === "hold";
+    $("phase").textContent = LABEL[p.type];
+    $("phase").classList.toggle("act", active);
+    $("sideLbl").textContent = p.side || "";
+    $("ring").setAttribute("stroke", RING[p.type]);
+    $("roundInfo").textContent = `Runda ${p.round} z ${cfg.rounds}`;
+    $("nowLabel").textContent = (p.type === "rest" || p.type === "prep") ? "Następne" : "";
+    $("nowName").textContent = e.name;
+    $("nowCue").textContent = e.cue;
+    const mir = p.type === "switch" || p.side === "Prawa strona", key = p.ex + (mir ? "|m" : "");
+    if (shownEx !== key){ mountLive($("nowFig"), p.ex, { mirror: mir, paused }); shownEx = key; }
+    $("prevBtn").style.visibility = idx > 0 ? "visible" : "hidden";
+  }
+  function cue(p){
+    if (p.type === "work" || p.type === "hold"){ beep(1320, 0.32, 0.26); buzz([200,80,200]); }
+    else if (p.type === "switch"){ beep(990, 0.16, 0.26); setTimeout(() => beep(990, 0.16, 0.26), 220); buzz([120,60,120]); }
+    else { beep(520, 0.32, 0.22); buzz(300); }
+  }
+  function tick(){
+    if (paused) return;
+    const now = performance.now();
+    while (now >= phaseEnd){ if (idx >= seq.length - 1){ finish(); return; } enterPhase(idx + 1, phaseEnd); if (now < phaseEnd) cue(seq[idx]); }
+    const p = seq[idx], left = Math.max(0, (phaseEnd - now) / 1000), secs = Math.ceil(left);
+    if (secs !== lastShown){ lastShown = secs; $("num").textContent = secs; if (secs <= 3 && secs > 0 && left < p.dur) beep(880, 0.09, 0.18); }
+    $("ring").setAttribute("stroke-dashoffset", (276.46 * (1 - left / p.dur)).toFixed(2));
+    paintSegs(1 - left / p.dur);
+  }
+  function start(){
+    if (!sel.length) return;
+    initAudio(); beep(660, 0.07, 0.12); keepAwake();
+    seq = buildSeq(); paused = false; setPlayIcon(); resetClose(); shownEx = null;
+    buildSegs(); openSheet("workout"); enterPhase(0);
+    clearInterval(timer); timer = setInterval(tick, 100); tick();
+  }
+  function stopWorkout(){ clearInterval(timer); timer = null; releaseAwake(); live.el = null; }
+  function finish(){
+    stopWorkout();
+    beep(880, 0.14); setTimeout(() => beep(1100, 0.14), 170); setTimeout(() => beep(1320, 0.38), 340); buzz([200,100,200,100,400]);
+    const n = sel.length, tot = seq.slice(1).reduce((a, s) => a + s.dur, 0);
+    $("doneInfo").textContent = `${n} ${plural(n, "ćwiczenie", "ćwiczenia", "ćwiczeń")} · ${cfg.rounds} ${plural(cfg.rounds, "runda", "rundy", "rund")} · ${fmt(tot)}`;
+    openSheet("done");
+  }
+  function togglePause(){
+    initAudio();
+    if (paused){ paused = false; phaseEnd = performance.now() + remainingAtPause; keepAwake(); }
+    else { paused = true; remainingAtPause = Math.max(0, phaseEnd - performance.now()); }
+    live.opts.paused = paused; setPlayIcon();
+  }
+  function jump(d){
+    const ni = idx + d; if (ni < 0) return;
+    if (ni >= seq.length){ finish(); return; }
+    enterPhase(ni);
+    if (paused){ remainingAtPause = seq[idx].dur * 1000; $("num").textContent = seq[idx].dur; $("ring").setAttribute("stroke-dashoffset", "0"); paintSegs(0); }
+    else tick();
+  }
+  let closeT = null;
+  function resetClose(){ const b = $("closeBtn"); b.classList.remove("confirm"); b.querySelector("span").textContent = "Zakończ"; clearTimeout(closeT); }
+  $("closeBtn").addEventListener("click", () => {
+    const b = $("closeBtn");
+    if (b.classList.contains("confirm")){ stopWorkout(); resetClose(); openSheet(null); renderAll(); return; }
+    b.classList.add("confirm"); b.querySelector("span").textContent = "Na pewno?"; closeT = setTimeout(resetClose, 3000);
+  });
+  $("startBtn").addEventListener("click", start);
+  $("againBtn").addEventListener("click", start);
+  $("homeBtn").addEventListener("click", () => { openSheet(null); showTab("tab-train"); });
+  $("playBtn").addEventListener("click", togglePause);
+  $("prevBtn").addEventListener("click", () => jump(-1));
+  $("nextBtn").addEventListener("click", () => jump(1));
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && timer && !paused){ keepAwake(); tick(); } });
+  document.addEventListener("keydown", (ev) => {
+    if (!timer) return;
+    if (ev.code === "Space"){ ev.preventDefault(); togglePause(); }
+    if (ev.code === "ArrowRight") jump(1);
+    if (ev.code === "ArrowLeft") jump(-1);
+  });
+  renderAll();
+  init3d();
+}
+</script>
+</body>
+</html>
