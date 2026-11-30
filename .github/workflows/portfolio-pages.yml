@@ -6,6 +6,7 @@ on:
     paths:
       - portfolio-pages.zip
       - 'wizki/**'
+      - 'mata-timer/**'
       - .github/workflows/portfolio-pages.yml
   workflow_dispatch:
 
@@ -33,6 +34,7 @@ jobs:
         run: |
           unzip -q portfolio-pages.zip -d _site
           cp -R wizki _site/wizki
+          cp -R mata-timer _site/mata-timer
       - name: Upload site
         uses: actions/upload-pages-artifact@v4
         with:
